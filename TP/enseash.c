@@ -1,4 +1,4 @@
-#include <stringh.h>
+#include <string.h>
 #include <unistd.h>
 
 #define WELCOME_MESSAGE "Welcome to ENSEA Tiny Shell .\nType 'exit' to quit. \n"
@@ -14,5 +14,4 @@ int main(void)
     print(WELCOME_MESSAGE);
     print(PROMPT);
     return 0;
-
 }
