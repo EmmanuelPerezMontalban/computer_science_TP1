@@ -161,7 +161,7 @@ int main(void) {
             continue;
         }
 
-        //Exit command (sizeof includes the final '\0', so "exitx" does not match)
+        //Exit command 
         if (strncmp(args[0], EXIT_CMD, sizeof(EXIT_CMD)) == 0) {
             print_message(EXIT_MSG);
             break;
