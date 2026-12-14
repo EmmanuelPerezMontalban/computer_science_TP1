@@ -3,7 +3,7 @@
 **Institution:** ENSEA – 2nd Year Computer Science Major  
 **Subject:** Operating Systems & Systems Programming  
 **Supervisors:** C. BARÈS, N. PAPAZOGLOU  
-**Authors:** Emmanuel Pérez Montalbán & Lab Partner  
+**Authors:** Emmanuel PEREZ MONTALBAN & Edoardo RIGAMONTI  
 **Repository:** [computer_science_TP1](https://github.com/EmmanuelPerezMontalban/computer_science_TP1)
 
 ---
