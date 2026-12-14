@@ -10,7 +10,7 @@
 #define BUFFER_SIZE      256
 #define PROMPT_SIZE      128
 #define MAX_ARG_COUNT    64
-#define MAX_PIPE_CMDS    2          // "cmd1 | cmd2": one pipe at most
+#define MAX_PIPE_CMDS    2          
 #define ARG_DELIMITERS   " \t\n\r"
 
 #define WELCOME_MSG      "Welcome to ENSEA Tiny Shell.\nType 'exit' to quit.\n"
@@ -36,9 +36,9 @@
 #define PIPE_CMD         "|"
 #define FILE_PERMISSIONS 0644
 
-#define PIPE_READ        0          // index of the read end in the pipe() array
-#define PIPE_WRITE       1          // index of the write end
-#define NO_FD            -1         // "keep the shell's stdin/stdout"
+#define PIPE_READ        0          
+#define PIPE_WRITE       1          
+#define NO_FD            -1         
 
 #define MS_PER_SEC       1000L
 #define NS_PER_MS        1000000L
@@ -46,9 +46,9 @@
 // One command of the line, ready to be executed.
 // With a pipe, the line holds two of them.
 struct command {
-    char *args[MAX_ARG_COUNT];      // arguments without the redirections
-    const char *input_file;         // file given after '<', or NULL
-    const char *output_file;        // file given after '>', or NULL
+    char *args[MAX_ARG_COUNT];      
+    const char *input_file;         
+    const char *output_file;        
 };
 
 static void print_message(const char *msg) {
@@ -114,10 +114,6 @@ static int extract_redirections(char **args, struct command *cmd) {
 }
 
 // Splits the arguments at '|' and extracts the redirections of each part.
-// Example: {"ls", "-l", "|", "wc", "-l", NULL}
-//          -> cmds[0].args = {"ls", "-l"}, cmds[1].args = {"wc", "-l"}
-// Returns the number of commands (1 or 2), or -1 on syntax error
-// (more than one pipe, or nothing on one side of the '|').
 static int parse_pipeline(char **args, struct command *cmds) {
     int cmd_count = 0;
     char **start = args;            // first word of the current command
