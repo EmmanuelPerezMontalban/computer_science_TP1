@@ -184,14 +184,14 @@ static int execute_command(char **args, const char *input_file,
     }
 
     if (pid == 0) {
-        // Child process: apply redirections then execute
+        // Child process apply redirections then execute
         apply_redirections(input_file, output_file);
         execvp(args[0], args);
         print_error(EXEC_ERROR_MSG);
         exit(EXIT_FAILURE);
     }
 
-    // Parent process: wait for child to complete
+    // Parent process wait for child to complete
     int status = 0;
     if (waitpid(pid, &status, 0) == -1) {
         print_error(WAIT_ERROR_MSG);
@@ -247,10 +247,10 @@ int main(void) {
         // Extract < and > redirections
         const char *input_file = NULL;
         const char *output_file = NULL;
-        int clean_argc = extract_redirections(args, clean_args, &input_file, &output_file);
+        int extract_redirections_flag = extract_redirections(args, clean_args, &input_file, &output_file);
 
-        if (clean_argc <= 0) {
-            continue;
+        if (extract_redirections_flag <= 0) { //check for an error and manage it as we want 
+            continue; //in this case we decided to continue but we could add and error handle routing here
         }
 
         status = execute_command(clean_args, input_file, output_file, &elapsed_ms);
