@@ -145,6 +145,11 @@ int main(void) {
             break;
         }
         
+        if (bytes_read == 0) { //Detect ctrl+D and quit the while loop
+            print_message(EXIT_MSG);
+            break;
+        }
+
         input_line[bytes_read] = '\0';
 
         // Parse tokens into argument array 
@@ -154,17 +159,12 @@ int main(void) {
             continue;
         }
 
-        //Exit conditions
+        //Exit condition
         if (strncmp(args[0], "exit", sizeof("exit")) == 0) {
             print_message(EXIT_MSG);
             break;
         }
      
-        if (bytes_read == 0) { //detect ctrl+D
-            print_message(EXIT_MSG);
-            break;
-        }
-
         status = execute_command(args, &elapsed_ms);
     }
 
