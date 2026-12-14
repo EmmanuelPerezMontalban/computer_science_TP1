@@ -13,11 +13,16 @@
 
 #define WELCOME_MSG      "Welcome to ENSEA Tiny Shell.\nType 'exit' to quit.\n"
 #define DEFAULT_PROMPT   "enseash % "
+#define PROMPT_EXIT      "enseash [exit:%d|%ldms] %% "
+#define PROMPT_SIGN      "enseash [sign:%d|%ldms] %% "
 #define EXIT_MSG         "Bye bye...\n"
 #define EXEC_ERROR_MSG   "enseash: command not found\n"
 #define FORK_ERROR_MSG   "enseash: fork failed\n"
 #define WAIT_ERROR_MSG   "enseash: waitpid failed\n"
 #define CLOCK_ERROR_MSG  "enseash: clock_gettime failed\n"
+#define READ_ERROR_MSG   "enseash: read failed\n"
+
+#define EXIT_CMD         "exit"
 
 #define MS_PER_SEC       1000L
 #define NS_PER_MS        1000000L
@@ -26,7 +31,7 @@ static void print_message(const char *msg) {
     if (msg == NULL) {
         return;
     }
-    size_t length = strlen(msg);
+    size_t length = strnlen(msg, BUFFER_SIZE);
     ssize_t written = write(STDOUT_FILENO, msg, length);
     (void)written;
 }
@@ -35,7 +40,7 @@ static void print_error(const char *msg) {
     if (msg == NULL) {
         return;
     }
-    size_t length = strlen(msg);
+    size_t length = strnlen(msg, BUFFER_SIZE);
     ssize_t written = write(STDERR_FILENO, msg, length);
     (void)written;
 }
@@ -43,7 +48,6 @@ static void print_error(const char *msg) {
 
 //Parses the raw input line into NULL-terminated arguments vector.
 //Returns the number of parsed arguments.
-
 static int parse_arguments(char *line, char **args, int max_args) {
     int arg_count = 0;
     char *saveptr = NULL;
@@ -77,10 +81,10 @@ static void update_prompt(char *prompt, size_t prompt_size, int status, long ela
     }
 
     if (WIFEXITED(status)) {
-        snprintf(prompt, prompt_size, "enseash [exit:%d|%ldms] %% ",
+        snprintf(prompt, prompt_size, PROMPT_EXIT,
                  WEXITSTATUS(status), elapsed_ms);
     } else if (WIFSIGNALED(status)) {
-        snprintf(prompt, prompt_size, "enseash [sign:%d|%ldms] %% ",
+        snprintf(prompt, prompt_size, PROMPT_SIGN,
                  WTERMSIG(status), elapsed_ms);
     } else {
         strncpy(prompt, DEFAULT_PROMPT, prompt_size - 1);
@@ -141,10 +145,13 @@ int main(void) {
 
         ssize_t bytes_read = read(STDIN_FILENO, input_line, sizeof(input_line) - 1);
         if (bytes_read < 0) {
-            print_error("enseash: read failed\n");
+            print_error(READ_ERROR_MSG);
             break;
         }
-        
+        if (bytes_read == 0) { //detect ctrl+D
+            print_message(EXIT_MSG);
+            break;
+        }
         input_line[bytes_read] = '\0';
 
         // Parse tokens into argument array 
@@ -154,13 +161,8 @@ int main(void) {
             continue;
         }
 
-        //Exit conditions
-        if (strncmp(args[0], "exit", sizeof("exit")) == 0) {
-            print_message(EXIT_MSG);
-            break;
-        }
-     
-        if (bytes_read == 0) { //detect ctrl+D
+        //Exit command (sizeof includes the final '\0', so "exitx" does not match)
+        if (strncmp(args[0], EXIT_CMD, sizeof(EXIT_CMD)) == 0) {
             print_message(EXIT_MSG);
             break;
         }
