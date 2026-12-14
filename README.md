@@ -19,6 +19,7 @@ The shell implements a standard **REPL** (Read-Eval-Print Loop) architecture cap
 - Measuring real-time execution duration using POSIX monotonic clocks.
 - Executing commands with arbitrary arguments.
 - Performing input and output redirections (`<` and `>`) via file descriptors and system call manipulation.
+- Connecting two commands with a pipe (`|`).
 
 ---
 
@@ -47,6 +48,7 @@ The work was carried out incrementally, with one dedicated source file per step:
 | **Question 5** | `execution_time.c` | Measures execution duration in milliseconds using `clock_gettime()` |
 | **Question 6** | `complex_command.c` | Adds argument parsing and execution with `execvp()` |
 | **Question 7** | `redirection.c` | Implements standard I/O redirection using `<` and `>` via `dup2()` |
+| **Question 8** | `pipe.c` | Connects two commands with a pipe `\|` using `pipe()` and `dup2()` |
 
 ---
 
@@ -100,6 +102,19 @@ The work was carried out incrementally, with one dedicated source file per step:
     - Unused file descriptors are closed with `close()`.
 - **System calls**: `open`, `dup2`, `close`, `execvp`.
 
+### Question 8: Pipe Redirection (`|`)
+- **Implementation**:
+  - The argument vector is split at the `|` token by `parse_pipeline()`: the token is replaced by `NULL`, which gives two separate argument vectors.
+  - Each side is passed to `extract_redirections()`, so `<` and `>` can still be used on both sides of the pipe (e.g. `cat < in.txt | sort > out.txt`).
+  - Each command is stored in a `struct command` (clean arguments, input file, output file).
+  - A pipe is created with `pipe(pipe_fd)`, then two children are forked by `spawn_command()`:
+    - the first child redirects its `stdout` to the write end `pipe_fd[1]` with `dup2()`;
+    - the second child redirects its `stdin` to the read end `pipe_fd[0]` with `dup2()`.
+  - Each child closes the end of the pipe it does not use, and the parent closes both ends. This is required: the reader only receives end-of-file when no process holds the write end open anymore; otherwise it would wait forever.
+  - The parent waits for both children with `waitpid()`. The measured time covers the whole pipeline and, as in bash, the status shown in the prompt is the one of the last command.
+  - Only one pipe per line is supported: `ls |`, `| wc` or a second `|` are reported as syntax errors.
+- **System calls**: `pipe`, `fork`, `dup2`, `close`, `execvp`, `waitpid`.
+
 ---
 
 ## 5. Compilation & Execution
@@ -107,4 +122,26 @@ The work was carried out incrementally, with one dedicated source file per step:
 ### Compilation
 Compile any step with strict compiler flags:
 ```bash
-gcc -Wall -Wextra -Werror -o enseash redirection.c
+gcc -Wall -Wextra -Werror -o enseash pipe.c
+```
+
+Replace `pipe.c` with the file of the step you want to build (for example `redirection.c` for Question 7).
+
+### Execution
+Run the shell from a Linux terminal (or WSL):
+```bash
+./enseash
+```
+
+Example session:
+```
+Welcome to ENSEA Tiny Shell.
+Type 'exit' to quit.
+enseash % ls > filelist.txt
+enseash [exit:0|1ms] % wc -l < filelist.txt
+44
+enseash [exit:0|4ms] % ls | wc -l
+44
+enseash [exit:0|5ms] % exit
+Bye bye...
+```
